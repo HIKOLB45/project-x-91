@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Навіс Pro — Специфікація 5x5</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        #canvas-container { width: 100%; height: 400px; background: #1a202c; border-radius: 0.5rem; overflow: hidden; }
+        .glass-card { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans">
+
+    <div class="max-w-6xl mx-auto px-4 py-10">
+        <header class="mb-10 text-center">
+            <h1 class="text-4xl font-bold text-blue-400 mb-2">Конструктор Навісу 5x5м</h1>
+            <p class="text-gray-400">Професійна специфікація та розрахунок навантажень</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <section class="space-y-6">
+                <div class="glass-card p-4 rounded-xl">
+                    <h2 class="text-xl font-semibold mb-4 flex items-center">
+                        <span class="mr-2">🏗️</span> Іinteractive 3D Visualizer
+                    </h2>
+                    <div id="canvas-container"></div>
+                    <p class="text-xs text-gray-500 mt-2">* Стовпи: 50x50. Дах: Профнастил. Нахил: 6°.</p>
+                </div>
+
+                <div class="glass-card p-6 rounded-xl overflow-x-auto">
+                    <h2 class="text-xl font-semibold mb-4 italic text-blue-300">Специфікація матеріалів</h2>
+                    <table class="w-full text-left text-sm">
+                        <thead class="border-b border-gray-700 text-gray-400">
+                            <tr>
+                                <th class="py-2">Елемент</th>
+                                <th class="py-2">Профіль</th>
+                                <th class="py-2">Розмір/К-сть</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-800">
+                            <tr><td class="py-2">Стовпи</td><td>50х50</td><td>6 шт (2.5м/2.0м)</td></tr>
+                            <tr><td class="py-2">Балки</td><td>80х40</td><td>2 шт по 4.8м</td></tr>
+                            <tr><td class="py-2">Ферми</td><td>60х40</td><td>6 шт по 5.0м</td></tr>
+                            <tr><td class="py-2">Обрешітка</td><td>40x20</td><td>7 рядів по 5.0м</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="space-y-6">
+                <div class="bg-blue-900/20 border border-blue-500/30 p-6 rounded-xl shadow-lg">
+                    <h2 class="text-2xl font-bold mb-6 text-blue-300">Калькулятор навантаження ❄️</h2>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm mb-1">Товщина снігу (см)</label>
+                            <input type="number" id="snowDepth" value="20" class="w-full bg-gray-800 border border-gray-700 rounded p-2 focus:border-blue-500 outline-none">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm mb-1">Тип снігу</label>
+                            <select id="snowType" class="w-full bg-gray-800 border border-gray-700 rounded p-2 outline-none">
+                                <option value="100">Свіжий сніг (100 кг/м³)</option>
+                                <option value="250" selected>Злежаний сніг (250 кг/м³)</option>
+                                <option value="600">Мокрий сніг (600 кг/м³)</option>
+                            </select>
+                        </div>
+
+                        <button onclick="calculateLoad()" class="w-full bg-blue-600 hover:bg-blue-500 transition-colors font-bold py-3 rounded-lg mt-4">
+                            Розрахувати тиск
+                        </button>
+                    </div>
+
+                    <div id="resultBox" class="mt-8 p-4 bg-gray-800/50 rounded-lg hidden">
+                        <p class="text-sm text-gray-400">Загальна вага на дах:</p>
+                        <p id="totalWeight" class="text-3xl font-black text-white">0 кг</p>
+                        <div class="mt-2 h-2 w-full bg-gray-700 rounded-full overflow-hidden">
+                            <div id="safetyBar" class="h-full bg-green-500" style="width: 0%"></div>
+                        </div>
+                        <p id="safetyText" class="text-xs mt-2 font-medium uppercase"></p>
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 rounded-xl border-l-4 border-yellow-500">
+                    <h3 class="text-lg font-bold text-yellow-500 mb-2">💡 Поради від ШІ</h3>
+                    <ul class="text-sm space-y-2 text-gray-300">
+                        <li>• Для зварювання стовпів використовуйте **зворотну полярність** (DC+), якщо метал тонкий.</li>
+                        <li>• Обов'язково закрийте торці труб пластиковими заглушками, щоб уникнути корозії зсередини.</li>
+                        <li>• При площі 25м², використовуйте мінімум 150-180 покрівельних саморізів.</li>
+                    </ul>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        // --- 3D МОДЕЛЬ (Three.js) ---
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        const container = document.getElementById('canvas-container');
+        renderer.setSize(container.clientWidth, 400);
+        container.appendChild(renderer.domElement);
+
+        // Матеріали
+        const metalMaterial = new THREE.MeshStandardMaterial({ color: 0x718096 });
+        const roofMaterial = new THREE.MeshStandardMaterial({ color: 0x2d3748, side: THREE.DoubleSide });
+
+        // Створення конструкції (спрощено)
+        function createPillar(x, z, h) {
+            const geo = new THREE.BoxGeometry(0.1, h, 0.1);
+            const mesh = new THREE.Mesh(geo, metalMaterial);
+            mesh.position.set(x, h/2, z);
+            scene.add(mesh);
+        }
+
+        // 6 стовпів
+        createPillar(-2.4, -2.4, 2.5); createPillar(0, -2.4, 2.5); createPillar(2.4, -2.4, 2.5);
+        createPillar(-2.4, 2.4, 2.0);  createPillar(0, 2.4, 2.0);  createPillar(2.4, 2.4, 2.0);
+
+        // Дах (площина)
+        const roofGeo = new THREE.PlaneGeometry(5.2, 5.2);
+        const roof = new THREE.Mesh(roofGeo, roofMaterial);
+        roof.rotation.x = Math.PI / 2 - 0.1; 
+        roof.position.set(0, 2.3, 0);
+        scene.add(roof);
+
+        const light = new THREE.DirectionalLight(0xffffff, 1);
+        light.position.set(5, 5, 5);
+        scene.add(light);
+        scene.add(new THREE.AmbientLight(0x404040));
+
+        camera.position.set(5, 4, 8);
+        camera.lookAt(0, 1, 0);
+
+        function animate() {
+            requestAnimationFrame(animate);
+            scene.rotation.y += 0.005;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // --- КАЛЬКУЛЯТОР ---
+        function calculateLoad() {
+            const depth = document.getElementById('snowDepth').value / 100; // в метри
+            const density = document.getElementById('snowType').value;
+            const area = 25; // 5x5
+            
+            const totalLoad = Math.round(depth * density * area);
+            const limit = 4500; // Умовна межа міцності для 80х40
+            
+            const resBox = document.getElementById('resultBox');
+            const totalText = document.getElementById('totalWeight');
+            const bar = document.getElementById('safetyBar');
+            const sText = document.getElementById('safetyText');
+
+            resBox.classList.remove('hidden');
+            totalText.innerText = totalLoad + " кг";
+            
+            const percent = Math.min((totalLoad / limit) * 100, 100);
+            bar.style.width = percent + "%";
+
+            if (percent < 50) {
+                bar.className = "h-full bg-green-500";
+                sText.innerText = "Конструкція в безпеці (Запас великий)";
+                sText.className = "text-xs mt-2 font-medium text-green-400";
+            } else if (percent < 85) {
+                bar.className = "h-full bg-yellow-500";
+                sText.innerText = "Увага: Значне навантаження";
+                sText.className = "text-xs mt-2 font-medium text-yellow-400";
+            } else {
+                bar.className = "h-full bg-red-500";
+                sText.innerText = "КРИТИЧНО: Можлива деформація!";
+                sText.className = "text-xs mt-2 font-medium text-red-500";
+            }
+        }
+    </script>
+</body>
+</html>
